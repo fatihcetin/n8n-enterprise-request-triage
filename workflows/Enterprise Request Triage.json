@@ -1,0 +1,315 @@
+{
+  "name": "Enterprise Request Triage",
+  "nodes": [
+    {
+      "parameters": {
+        "jsonSchemaExample": "{ \"category\": \"incident\", \"priority\": \"high\", \"summary\": \"Claims export failing, 300 claims blocked\" }"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        176,
+        192
+      ],
+      "id": "09ac24a2-cb80-4431-8cd4-462ac2c065a0",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "content": "## Enterprise Request Triage\nClassifies incoming enterprise requests with **Microsoft Foundry (gpt-4.1-mini)** and a structured output schema, returns the result to the caller instantly, then routes by priority: **High** → on-call notification · **Other** → logged to Data Table. Failures go to a separate, published **Error Handler** workflow.",
+        "height": 192,
+        "width": 336
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -272
+      ],
+      "id": "f216af9a-927c-4b21-b4ce-d701a2f7797c",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "promptType": "=define",
+        "text": "=Classify this customer request: {{ $json.body.message }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You triage enterprise support requests. category: incident | question | feature_request. priority: high | medium | low. High = production impact or blocked business process.\nsummary: max 15 words, no recommendations."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        16,
+        -16
+      ],
+      "id": "0f8b9508-12a1-4a74-9318-f2cb2fbe19ee",
+      "name": "Classify request"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAzureOpenAi",
+      "typeVersion": 1.1,
+      "position": [
+        -128,
+        192
+      ],
+      "id": "f1d9246f-c778-4aee-a1ab-5df5553d21b5",
+      "name": "gpt-4.1-mini (Foundry)",
+      "credentials": {
+        "azureOpenAiApi": {
+          "id": "VEfTjoFvCR4R7BAz",
+          "name": "Microsoft Foundry (API Key) account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        352,
+        -16
+      ],
+      "id": "d08da150-9d47-4d18-9187-32f4e91c4cbc",
+      "name": "Return classification"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.priority }}",
+                    "rightValue": "high",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "90cff54c-2cac-435e-b5e1-dc700dbeee72"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "High"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        576,
+        -16
+      ],
+      "id": "c5475c14-096d-44a2-a7be-c382a7cf097c",
+      "name": "Route by priority"
+    },
+    {
+      "parameters": {
+        "sendTo": "oncall@example.com",
+        "subject": "High Priority Request",
+        "message": "=🚨 {{ $json.output.category }} from {{ $('Receive request').item.json.body.customer }}: {{ $json.output.summary }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        -112
+      ],
+      "id": "7df81457-85c2-4764-b595-5c444c74c4aa",
+      "name": "Notify on-call",
+      "webhookId": "3c738636-08fc-4f2a-b4b1-14f890e95af7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fVTO9cakMpkzKPwt",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "jspxTE3gvfGYGrAi",
+          "mode": "list",
+          "cachedResultName": "Claim Requests",
+          "cachedResultUrl": "/projects/OZb7gMgS2o9C9IQc/datatables/jspxTE3gvfGYGrAi"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message": "=🚨 {{ $json.output.category }} -  {{ $json.output.priority }} from {{ $('Receive request').item.json.body.customer }}: {{ $json.output.summary }}"
+          },
+          "matchingColumns": [
+            "message"
+          ],
+          "schema": [
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        80
+      ],
+      "id": "0cb4da4d-69a8-474b-beac-14bc742b712d",
+      "name": "Log request"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -208,
+        -16
+      ],
+      "id": "61e014ab-cc3f-42d8-9c9e-983187763b11",
+      "name": "Receive request",
+      "webhookId": "your-webhook-path",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BBZsfSf9C3UJtilW",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classify request",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify request": {
+      "main": [
+        [
+          {
+            "node": "Return classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gpt-4.1-mini (Foundry)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify request",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return classification": {
+      "main": [
+        [
+          {
+            "node": "Route by priority",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by priority": {
+      "main": [
+        [
+          {
+            "node": "Notify on-call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive request": {
+      "main": [
+        [
+          {
+            "node": "Classify request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "CthDaVwetmp6hxaR",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "74e364ec-cf60-4d85-be70-1085b5f685f0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8e9497e6db88458034b83024ae4b438bddea7c1d6f48f91ec2cf666ce216fdf8"
+  },
+  "nodeGroups": [],
+  "id": "qTnkIYWHMQlk2pjM",
+  "tags": []
+}

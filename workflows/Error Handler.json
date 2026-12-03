@@ -1,0 +1,66 @@
+{
+  "name": "Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "908e4360-439c-4245-8483-12cb75343d22",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "oncall@example.com",
+        "subject": "Triage workflow error",
+        "message": "=❌ Workflow failed: {{ $json.workflow.name }} Node: {{ $json.execution.lastNodeExecuted }} Error: {{ $json.execution.error.message }} Execution: {{ $json.execution.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "d284da7c-a737-4663-b2c0-40f472e7fd7d",
+      "name": "Send a message",
+      "webhookId": "4535a0d6-5ac6-4111-8dcb-3c00ee4db146",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fVTO9cakMpkzKPwt",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3280c574-78ba-48ae-87ed-c65c1701943b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8e9497e6db88458034b83024ae4b438bddea7c1d6f48f91ec2cf666ce216fdf8"
+  },
+  "nodeGroups": [],
+  "id": "CthDaVwetmp6hxaR",
+  "tags": []
+}
